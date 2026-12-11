@@ -74,6 +74,27 @@ docker compose logs app | grep 'Sign in as'
 driver は、チューナーと局の組み合わせごとの受信の記録をボリューム `driver-state` に保存します。\
 同じ局を受信できるチューナーが複数空いているときは、記録の良いチューナーを使います。
 
+## ログ
+
+app と driver のログは、画面の 設定 > ログ で読めます。保存する日数も同じ画面で変えます。
+
+同じ行を、app と driver はコンテナのログにも出しています。\
+app が起動しない、落ちて起動し直しを繰り返す、といった画面を開けないときは、コンテナのログを読みます。
+
+```bash
+docker compose logs --since 1h app
+```
+
+```bash
+docker compose logs --since 1h driver
+```
+
+Helm で動かしているときは、リリース名が `carina` なら次のとおりです。落ちて起動し直したコンテナの、落ちる前のログは `--previous` で読めます。
+
+```bash
+kubectl -n tv logs deploy/carina-app --previous
+```
+
 ## 更新
 
 ```bash
