@@ -70,17 +70,18 @@ fi
 curl -s "http://127.0.0.1:${app_port}/api/health"
 echo
 
-# app は driver のソケットに接続すると、まず /events を購読する。driver のリクエストログにそれが残る
+# app は driver のソケットに接続すると hello を受けて The driver answers の行を出し、続けて /events を購読する。購読を断られると refused its event feed の行が出る
 subscribed=''
 for _ in $(seq 1 60); do
-    if kubectl -n "$namespace" logs "deploy/${release}-driver" --tail=-1 | grep -q 'GET http://driver/events'; then
+    app_log=$(kubectl -n "$namespace" logs "deploy/${release}-app" -c app --tail=-1)
+    if grep -q 'The driver answers: ' <<<"$app_log" && ! grep -q 'refused its event feed' <<<"$app_log"; then
         subscribed=yes
         break
     fi
     sleep 1
 done
 if [ -z "$subscribed" ]; then
-    echo 'app が driver の /events を購読した記録が driver のログに無い' >&2
+    echo 'app が driver につないで /events を購読した記録が app のログに無い' >&2
     describe_failure
     exit 1
 fi
