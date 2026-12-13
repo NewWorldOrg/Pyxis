@@ -99,7 +99,7 @@ kubectl -n tv logs deploy/carina-app --previous
 
 ```bash
 git fetch --tags
-git checkout v0.13.0
+git checkout v0.13.1
 docker compose pull
 docker compose stop app
 docker compose up -d
@@ -119,7 +119,7 @@ tar -C "$(grep ^CARINA_KEYS_DIR= .env | cut -d= -f2)" -cf keys-$(date +%Y%m%d).t
 ## Helm
 
 ```bash
-helm install carina oci://ghcr.io/newworldorg/charts/pyxis --version 0.13.0 -n tv --create-namespace -f values.yaml
+helm install carina oci://ghcr.io/newworldorg/charts/pyxis --version 0.13.1 -n tv --create-namespace -f values.yaml
 ```
 
 値の一覧と説明は `charts/pyxis/values.yaml` にあります。\
@@ -130,6 +130,7 @@ driver の受信の記録は `persistence.state` のボリュームに保存し�
 
 | Pyxis | Carina | Puppis | Vela | PostgreSQL | Caddy |
 | --- | --- | --- | --- | --- | --- |
+| 0.13.1 | v2.6.1 | v0.10.1 | v1.9.1 | 18.6(Debian) | 2.11.7 |
 | 0.13.0 | v2.6.0 | v0.10.0 | v1.9.0 | 18.6(Debian) | 2.11.7 |
 | 0.12.0 | v2.5.0 | v0.7.0 | v1.8.0 | 18.6(Debian) | 2.11.7 |
 | 0.11.0 | v2.4.0 | v0.6.2 | v1.7.0 | 18.6(Debian) | 2.11.7 |
