@@ -17,6 +17,7 @@
 - 録画用のディスク。地上波は 1 時間で約 7 GB
 
 Intel か NVIDIA の GPU があれば、エンコードとライブの変換に使います。
+NVIDIA には、NVIDIA Container Toolkit とドライバー 530.41.03 以上が要ります。
 
 ## 立てる
 
@@ -41,6 +42,7 @@ docker compose logs app | grep 'Sign in as'
 
 USB のチューナーは `examples/tuner-usb.yml` と `driver/examples/driver-usb.json` を使います。
 GPU は `examples/gpu-intel.yml` か `examples/gpu-nvidia.yml` を `-f` で重ねます。
+`.env` に無い Carina の設定は、`compose.override.yml` の `app` の `environment` に書きます(一覧は Carina の README)。
 
 ## 更新
 
