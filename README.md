@@ -1,101 +1,58 @@
 # Pyxis
 
-日本のテレビ放送を録画して視聴するサーバを、Docker の入った Linux 1 台で動かすための構成です。\
-チューナーの制御は [Puppis](https://github.com/NewWorldOrg/Puppis)、録画と配信の API は [Carina](https://github.com/NewWorldOrg/Carina)、画面は [Vela](https://github.com/NewWorldOrg/Vela) が受け持ちます。\
-Pyxis はこの 3 つを、動作を確認したバージョンの組み合わせで固定して配布します。\
-Kubernetes 向けには、同じ組み合わせの Helm チャートが `charts/pyxis` にあります。
+日本のテレビ放送を録画して観るサーバーを、Linux 1 台で立てるための構成です。
+番組表からの予約、ライブと録画の視聴、エンコード、CM・OP・ED のスキップをブラウザで使えます。
 
-ブラウザで番組表から予約し、ライブと録画を視聴し、エンコードと CM・OP・ED のスキップを使えます。\
-B-CAS カードを 1 枚しか持っていなくても、別の機械のチューナーにカードを貸せます。
+中身は次の 3 つで、Pyxis は動作を確かめた版の組み合わせを固定して配っています。
 
-## 必要なもの
+- [Puppis](https://github.com/NewWorldOrg/Puppis): チューナーを動かし、録画を書く
+- [Carina](https://github.com/NewWorldOrg/Carina): 番組表・予約・録画・配信の API
+- [Vela](https://github.com/NewWorldOrg/Vela): 画面
 
-- Docker 25 以上と Docker Compose v2。CPU は amd64
-- 録画用のディスク。地上波の録画は 1 時間あたり約 7 GB
-- チューナー。Linux DVB で `/dev/dvb/adapterN` として見える PCIe・USB のカード、または USB チューナーの CECH-ZD1 か PIX-DT295
-- B-CAS カードとカードリーダー。ホストで pcscd を動かしておきます。PIX-DT295 は本体のスロットに挿したカードを使います
-- Intel の GPU か NVIDIA の GPU(任意)。NVIDIA は NVIDIA Container Toolkit とドライバ 530.41.03 以上が要ります。H.265 と AV1 のエンコード、ライブと再生の変換に使います
+## 要るもの
 
-チューナーとカードが無い機械でも、擬似チューナーで画面を開くところまでは試せます。
+- amd64 の Linux と、Docker 25 以上(Compose v2)
+- チューナー。Linux DVB で見えるカード、CECH-ZD1、PIX-DT295 のどれか
+- B-CAS カードとカードリーダー。ホストで pcscd を動かしておく
+- 録画用のディスク。地上波は 1 時間で約 7 GB
 
-## 動かす
+Intel か NVIDIA の GPU があれば、エンコードとライブの変換に使います。
+NVIDIA には、NVIDIA Container Toolkit とドライバー 530.41.03 以上が要ります。
+
+## 立てる
 
 ```bash
 git clone https://github.com/NewWorldOrg/Pyxis.git
 cd Pyxis
 cp .env.example .env
-mkdir -p /srv/tv/{db,recordings,encodes,keys}
-```
-
-`.env` にデータベースのパスワードと、データを置く 4 つのディレクトリを書きます。\
-次に `driver/driver.json` をチューナーに合わせます。\
-DVB と USB のサンプルが `driver/examples/` にあります。\
-USB のサンプルは CECH-ZD1 と PIX-DT295 のどちらにも使えます。\
-PIX-DT295 は 1 台で地上波か衛星のどちらか一方を受信するので、`kind` に `terrestrial` か `satellite` を書きます。
-
-```bash
 cp driver/examples/driver-dvb.json driver/driver.json
-docker compose -f compose.yml -f examples/tuner-dvb.yml up -d
 ```
 
-`examples/` のファイルはホストのデバイスをコンテナに渡すもので、USB チューナーなら `tuner-usb.yml`、Intel の GPU なら `gpu-intel.yml`、NVIDIA の GPU なら `gpu-nvidia.yml` を重ねます。\
-`.env` に `COMPOSE_FILE=compose.yml:examples/tuner-dvb.yml` と書いておくと、以後は `docker compose up -d` だけで起動します。
-
-起動したら、ブラウザで `http://<サーバのアドレス>/` を開きます。\
-初回の起動で app がローカルアカウントを作り、ユーザー名とパスワードをログに 1 回だけ出します。
+`.env` にデータベースのパスワードとデータの置き場所を書き、そのディレクトリを作っておきます。
+`driver/driver.json` はチューナーに合わせます。
+どちらもファイルの中に説明があります。
 
 ```bash
+docker compose -f compose.yml -f examples/tuner-dvb.yml up -d
 docker compose logs app | grep 'Sign in as'
 ```
 
-ログインしたら、設定画面でパスワードを変え、チャンネルをスキャンしてください。
+ブラウザで `http://<サーバーのアドレス>/` を開き、ログに出たユーザー名とパスワードでログインします。
+設定画面でパスワードを変え、チャンネルをスキャンすれば使えます。
 
-## 設定
-
-`.env` に書く変数です。
-
-| 変数 | 内容 | 既定 |
-| --- | --- | --- |
-| `POSTGRES_PASSWORD` | データベースのパスワード。`;` は使えません | 必須 |
-| `CARINA_DB_DIR` | データベースのデータを置くディレクトリ | 必須 |
-| `CARINA_RECORDINGS_DIR` | 録画を置くディレクトリ | 必須 |
-| `CARINA_ENCODES_DIR` | エンコード済みファイルを置くディレクトリ | 必須 |
-| `CARINA_KEYS_DIR` | 暗号化鍵を置くディレクトリ。データベースとは別にバックアップします | 必須 |
-| `CARINA_PUBLIC_ORIGIN` | ブラウザから見たサーバのアドレス。OIDC でサインインするときに必要です | 空 |
-| `PYXIS_SITE_ADDRESS` | Caddy が待ち受けるアドレス。ドメインを書くと証明書を取得して https で開きます | `:80` |
-| `PYXIS_HTTP_PORT` / `PYXIS_HTTPS_PORT` | ホスト側で開くポート | `80` / `443` |
-| `CARINA_ENCODINGS_PREFER` | エンコードに使うエンコーダー。`Software`・`Vaapi`・`Nvenc` のどれか | `Software` |
-| `CARINA_TRANSCODING_PREFER` | ライブと再生の変換に使うエンコーダー。`Software`・`Vaapi`・`Nvenc` のどれか | `Software` |
-| `CARINA_RENDER_NODE` | VAAPI で使う GPU のデバイス | `/dev/dri/renderD128` |
-
-番組表の収集間隔や品質の閾値などの細かい設定は Carina の README にあります。\
-変えるときは `compose.override.yml` を置き、`app` の `environment` に書きます。
-
-driver は、チューナーと局の組み合わせごとの受信の記録をボリューム `driver-state` に保存します。\
-同じ局を受信できるチューナーが複数空いているときは、記録の良いチューナーを使います。
-
-## ログ
-
-app と driver のログは、画面の 設定 > ログ で読めます。保存する日数も同じ画面で変えます。
-
-同じ行を、app と driver はコンテナのログにも出しています。\
-app が起動しない、落ちて起動し直しを繰り返す、といった画面を開けないときは、コンテナのログを読みます。
-
-```bash
-docker compose logs --since 1h app
-```
-
-```bash
-docker compose logs --since 1h driver
-```
-
-Helm で動かしているときは、リリース名が `carina` なら次のとおりです。落ちて起動し直したコンテナの、落ちる前のログは `--previous` で読めます。
-
-```bash
-kubectl -n tv logs deploy/carina-app --previous
-```
+USB のチューナーは `examples/tuner-usb.yml` と `driver/examples/driver-usb.json` を使います。
+GPU は `examples/gpu-intel.yml` か `examples/gpu-nvidia.yml` を `-f` で重ねます。
+`.env` に無い Carina の設定は、`compose.override.yml` の `app` の `environment` に書きます(一覧は Carina の README)。
 
 ## 更新
+
+録画中とライブの視聴中は避けます。
+先にデータベースと鍵を控えておきます。
+
+```bash
+docker compose exec db pg_dump -U carina -Fc carina > carina-$(date +%Y%m%d).dump
+tar -C "$(grep ^CARINA_KEYS_DIR= .env | cut -d= -f2)" -cf keys-$(date +%Y%m%d).tar .
+```
 
 ```bash
 git fetch --tags
@@ -105,28 +62,25 @@ docker compose stop app
 docker compose up -d
 ```
 
-`up -d` はデータベースのマイグレーションを実行してから app を起動します。\
-driver のバージョンが変わる更新は、録画中とライブの視聴中を避けてください。\
-driver は進行中の録画が終わるまで停止を待ちます。
+## 困ったとき
 
-更新の前に、データベースと鍵のバックアップを取っておきます。
+ログは画面の「設定 > ログ」で読めます。
+画面が開かないときは、コンテナのログを見ます。
 
 ```bash
-docker compose exec db pg_dump -U carina -Fc carina > carina-$(date +%Y%m%d).dump
-tar -C "$(grep ^CARINA_KEYS_DIR= .env | cut -d= -f2)" -cf keys-$(date +%Y%m%d).tar .
+docker compose logs --since 1h app driver
 ```
 
-## Helm
+## Kubernetes
 
 ```bash
 helm install carina oci://ghcr.io/newworldorg/charts/pyxis --version 0.13.1 -n tv --create-namespace -f values.yaml
 ```
 
-値の一覧と説明は `charts/pyxis/values.yaml` にあります。\
-driver は特権コンテナなので、名前空間の Pod Security は `privileged` にしてください。\
-driver の受信の記録は `persistence.state` のボリュームに保存し、既定は 100Mi の PVC です。
+値は `charts/pyxis/values.yaml` にあります。
+driver は特権で動くので、名前空間の Pod Security は `privileged` にします。
 
-## バージョン
+## 版の組み合わせ
 
 | Pyxis | Carina | Puppis | Vela | PostgreSQL | Caddy |
 | --- | --- | --- | --- | --- | --- |
@@ -148,5 +102,5 @@ driver の受信の記録は `persistence.state` のボリュームに保存し�
 
 ## ライセンス
 
-AGPL-3.0-only です。著作権者は NewWorldOrg で、全文は `LICENSE` にあります。\
+AGPL-3.0-only です。
 各イメージに同梱したソフトウェアのライセンスは、イメージ内の `/usr/share/doc/` にあります。
