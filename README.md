@@ -1,22 +1,22 @@
 # Pyxis
 
-日本のテレビ放送を録画して視聴するサーバを、Docker の入った Linux 1 台で動かすための構成です。\
+日本のテレビ放送を録画して視聴するサーバーを、Docker の入った Linux 1 台で動かすための構成です。\
 チューナーの制御は [Puppis](https://github.com/NewWorldOrg/Puppis)、録画と配信の API は [Carina](https://github.com/NewWorldOrg/Carina)、画面は [Vela](https://github.com/NewWorldOrg/Vela) が受け持ちます。\
 Pyxis はこの 3 つを、動作を確認したバージョンの組み合わせで固定して配布します。\
 Kubernetes 向けには、同じ組み合わせの Helm チャートが `charts/pyxis` にあります。
 
-ブラウザで番組表から予約し、ライブと録画を視聴し、エンコードと CM・OP・ED のスキップを使えます。\
-B-CAS カードを 1 枚しか持っていなくても、別の機械のチューナーにカードを貸せます。
+番組表からの予約、ライブと録画の視聴、エンコード、CM・OP・ED のスキップをブラウザで使えます。\
+B-CAS カードが 1 枚しか無くても、別の機械のチューナーにカードを貸せます。
 
 ## 必要なもの
 
 - Docker 25 以上と Docker Compose v2。CPU は amd64
 - 録画用のディスク。地上波の録画は 1 時間あたり約 7 GB
 - チューナー。Linux DVB で `/dev/dvb/adapterN` として見える PCIe・USB のカード、または USB チューナーの CECH-ZD1 か PIX-DT295
-- B-CAS カードとカードリーダー。ホストで pcscd を動かしておきます。PIX-DT295 は本体のスロットに挿したカードを使います
-- Intel の GPU か NVIDIA の GPU(任意)。NVIDIA は NVIDIA Container Toolkit とドライバ 530.41.03 以上が要ります。H.265 と AV1 のエンコード、ライブと再生の変換に使います
+- B-CAS カードとカードリーダー、ホストで動く pcscd。PIX-DT295 では、本体のスロットに挿したカード
+- Intel の GPU か NVIDIA の GPU(任意)。H.265 と AV1 のエンコード、ライブと再生の変換用。NVIDIA では、NVIDIA Container Toolkit とドライバー 530.41.03 以上も
 
-チューナーとカードが無い機械でも、擬似チューナーで画面を開くところまでは試せます。
+チューナーとカードが無い機械でも、擬似チューナーで画面を開くところまで試せます。
 
 ## 動かす
 
@@ -38,11 +38,12 @@ cp driver/examples/driver-dvb.json driver/driver.json
 docker compose -f compose.yml -f examples/tuner-dvb.yml up -d
 ```
 
-`examples/` のファイルはホストのデバイスをコンテナに渡すもので、USB チューナーなら `tuner-usb.yml`、Intel の GPU なら `gpu-intel.yml`、NVIDIA の GPU なら `gpu-nvidia.yml` を重ねます。\
+`examples/` のファイルは、ホストのデバイスをコンテナに渡すためのものです。\
+USB チューナーなら `tuner-usb.yml`、Intel の GPU なら `gpu-intel.yml`、NVIDIA の GPU なら `gpu-nvidia.yml` を重ねます。\
 `.env` に `COMPOSE_FILE=compose.yml:examples/tuner-dvb.yml` と書いておくと、以後は `docker compose up -d` だけで起動します。
 
-起動したら、ブラウザで `http://<サーバのアドレス>/` を開きます。\
-初回の起動で app がローカルアカウントを作り、ユーザー名とパスワードをログに 1 回だけ出します。
+起動したら、ブラウザで `http://<サーバーのアドレス>/` を開きます。\
+初めて起動したとき、app がローカルアカウントを作り、ユーザー名とパスワードをログに 1 回だけ出します。
 
 ```bash
 docker compose logs app | grep 'Sign in as'
@@ -61,14 +62,14 @@ docker compose logs app | grep 'Sign in as'
 | `CARINA_RECORDINGS_DIR` | 録画を置くディレクトリ | 必須 |
 | `CARINA_ENCODES_DIR` | エンコード済みファイルを置くディレクトリ | 必須 |
 | `CARINA_KEYS_DIR` | 暗号化鍵を置くディレクトリ。データベースとは別にバックアップします | 必須 |
-| `CARINA_PUBLIC_ORIGIN` | ブラウザから見たサーバのアドレス。OIDC でサインインするときに必要です | 空 |
+| `CARINA_PUBLIC_ORIGIN` | ブラウザから見たサーバーのアドレス。OIDC でサインインするときに必要です | 空 |
 | `PYXIS_SITE_ADDRESS` | Caddy が待ち受けるアドレス。ドメインを書くと証明書を取得して https で開きます | `:80` |
 | `PYXIS_HTTP_PORT` / `PYXIS_HTTPS_PORT` | ホスト側で開くポート | `80` / `443` |
 | `CARINA_ENCODINGS_PREFER` | エンコードに使うエンコーダー。`Software`・`Vaapi`・`Nvenc` のどれか | `Software` |
 | `CARINA_TRANSCODING_PREFER` | ライブと再生の変換に使うエンコーダー。`Software`・`Vaapi`・`Nvenc` のどれか | `Software` |
 | `CARINA_RENDER_NODE` | VAAPI で使う GPU のデバイス | `/dev/dri/renderD128` |
 
-番組表の収集間隔や品質の閾値などの細かい設定は Carina の README にあります。\
+番組表の収集間隔や品質の閾値といった細かい設定は、Carina の README にあります。\
 変えるときは `compose.override.yml` を置き、`app` の `environment` に書きます。
 
 driver は、チューナーと局の組み合わせごとの受信の記録をボリューム `driver-state` に保存します。\
@@ -76,10 +77,11 @@ driver は、チューナーと局の組み合わせごとの受信の記録を�
 
 ## ログ
 
-app と driver のログは、画面の 設定 > ログ で読めます。保存する日数も同じ画面で変えます。
+app と driver のログは、画面の「設定 > ログ」で読めます。\
+保存する日数も同じ画面で変えます。
 
-同じ行を、app と driver はコンテナのログにも出しています。\
-app が起動しない、落ちて起動し直しを繰り返す、といった画面を開けないときは、コンテナのログを読みます。
+app と driver は、同じ行をコンテナのログにも出しています。\
+app が起動しない、落ちては起動し直すといった、画面を開けないときは、コンテナのログを読みます。
 
 ```bash
 docker compose logs --since 1h app
@@ -89,7 +91,8 @@ docker compose logs --since 1h app
 docker compose logs --since 1h driver
 ```
 
-Helm で動かしているときは、リリース名が `carina` なら次のとおりです。落ちて起動し直したコンテナの、落ちる前のログは `--previous` で読めます。
+Helm で動かしていて、リリース名が `carina` のときは次のとおりです。\
+落ちて起動し直したコンテナの、落ちる前のログは `--previous` で読めます。
 
 ```bash
 kubectl -n tv logs deploy/carina-app --previous
