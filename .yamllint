@@ -6,6 +6,8 @@ rules:
     max: 160
   truthy:
     check-keys: false
+  comments:
+    min-spaces-from-content: 1
 
 # Helm のテンプレートはレンダリングするまで YAML として解釈できない
 ignore:
