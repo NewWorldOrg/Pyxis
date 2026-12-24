@@ -56,7 +56,7 @@ tar -C "$(grep ^CARINA_KEYS_DIR= .env | cut -d= -f2)" -cf keys-$(date +%Y%m%d).t
 
 ```bash
 git fetch --tags
-git checkout v0.17.0
+git checkout v0.18.0
 docker compose pull
 docker compose stop app
 docker compose up -d
@@ -74,7 +74,7 @@ docker compose logs --since 1h app driver
 ## Kubernetes
 
 ```bash
-helm install carina oci://ghcr.io/newworldorg/charts/pyxis --version 0.17.0 -n tv --create-namespace -f values.yaml
+helm install carina oci://ghcr.io/newworldorg/charts/pyxis --version 0.18.0 -n tv --create-namespace -f values.yaml
 ```
 
 値は `charts/pyxis/values.yaml` にあります。
@@ -84,6 +84,7 @@ driver は特権で動くので、名前空間の Pod Security は `privileged` 
 
 | Pyxis | Carina | Puppis | Vela | PostgreSQL | Caddy |
 | --- | --- | --- | --- | --- | --- |
+| 0.18.0 | v2.9.0 | v0.10.1 | v1.13.0 | 18.6(Debian) | 2.11.7 |
 | 0.17.0 | v2.8.0 | v0.10.1 | v1.13.0 | 18.6(Debian) | 2.11.7 |
 | 0.16.0 | v2.7.0 | v0.10.1 | v1.12.0 | 18.6(Debian) | 2.11.7 |
 | 0.15.0 | v2.7.0 | v0.10.1 | v1.11.0 | 18.6(Debian) | 2.11.7 |

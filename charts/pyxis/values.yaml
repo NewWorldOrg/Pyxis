@@ -67,7 +67,7 @@ app:
     # app と migrate のイメージ
     repository: ghcr.io/newworldorg/carina
     # app のイメージのタグ。compose.yml と同じバージョンにする
-    tag: v2.8.0
+    tag: v2.9.0
     # イメージの pull ポリシー
     pullPolicy: IfNotPresent
   # ブラウザから見たこのサーバのアドレス (https://tv.example.com)。OIDC の redirect URI の元になる
