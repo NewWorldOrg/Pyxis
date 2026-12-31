@@ -10,6 +10,8 @@ persistence:
     size: 256Mi
   keys:
     size: 64Mi
+  models:
+    size: 1Gi
   db:
     size: 1Gi
   state:

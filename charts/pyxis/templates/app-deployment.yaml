@@ -134,6 +134,8 @@ spec:
               mountPath: /srv/thumbnails
             - name: captions
               mountPath: /srv/captions
+            - name: models
+              mountPath: /var/lib/carina/models
             - name: keys
               mountPath: /var/lib/carina/keys
             {{- if eq $app.gpu.mode "hostPath" }}
@@ -178,6 +180,8 @@ spec:
           {{- include "pyxis.volumeSource" (dict "root" . "name" "thumbnails") | trim | nindent 10 }}
         - name: captions
           {{- include "pyxis.volumeSource" (dict "root" . "name" "captions") | trim | nindent 10 }}
+        - name: models
+          {{- include "pyxis.volumeSource" (dict "root" . "name" "models") | trim | nindent 10 }}
         - name: keys
           {{- include "pyxis.volumeSource" (dict "root" . "name" "keys") | trim | nindent 10 }}
         {{- if $app.dataProtection.seedSecret }}

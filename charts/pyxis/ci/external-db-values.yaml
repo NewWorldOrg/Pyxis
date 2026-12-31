@@ -30,5 +30,7 @@ persistence:
     type: emptyDir
   captions:
     type: emptyDir
+  models:
+    type: emptyDir
   state:
     type: emptyDir

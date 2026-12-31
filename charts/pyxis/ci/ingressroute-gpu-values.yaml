@@ -73,6 +73,10 @@ persistence:
     type: hostPath
     hostPath:
       path: /srv/pyxis/keys
+  models:
+    type: hostPath
+    hostPath:
+      path: /srv/pyxis/models
   db:
     type: hostPath
     hostPath:

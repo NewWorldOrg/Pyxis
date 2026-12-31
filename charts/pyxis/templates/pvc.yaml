@@ -4,6 +4,7 @@
   "thumbnails" .Values.app.enabled
   "captions" .Values.app.enabled
   "keys" .Values.app.enabled
+  "models" .Values.app.enabled
   "db" .Values.postgres.enabled
   "state" .Values.driver.enabled
 }}

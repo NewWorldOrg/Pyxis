@@ -27,12 +27,13 @@ services:
     image: ghcr.io/newworldorg/carina:v2.13.0
     logging: *logging
     restart: 'no'
-    entrypoint: ['chown', '10001:10001', '/var/lib/carina/keys', '/srv/encodes', '/srv/thumbnails', '/srv/captions']
+    entrypoint: ['chown', '10001:10001', '/var/lib/carina/keys', '/srv/encodes', '/srv/thumbnails', '/srv/captions', '/var/lib/carina/models']
     volumes:
       - ${CARINA_KEYS_DIR:?}:/var/lib/carina/keys
       - ${CARINA_ENCODES_DIR:?}:/srv/encodes
       - thumbnails:/srv/thumbnails
       - captions:/srv/captions
+      - models:/var/lib/carina/models
 
   migrate:
     image: ghcr.io/newworldorg/carina:v2.13.0
@@ -70,6 +71,7 @@ services:
       - ${CARINA_KEYS_DIR:?}:/var/lib/carina/keys
       - thumbnails:/srv/thumbnails
       - captions:/srv/captions
+      - models:/var/lib/carina/models
     healthcheck:
       test:
         - CMD
@@ -166,5 +168,6 @@ volumes:
   driver-state:
   thumbnails:
   captions:
+  models:
   caddy-data:
   caddy-config:
