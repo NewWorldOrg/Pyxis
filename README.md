@@ -29,11 +29,12 @@ cp driver/examples/driver-dvb.json driver/driver.json
 ```
 
 `.env` にデータベースのパスワードとデータの置き場所を書き、そのディレクトリを作っておきます。
+重ねて使うファイルは `.env` の `COMPOSE_FILE` に並べます。
 `driver/driver.json` はチューナーに合わせます。
 どちらもファイルの中に説明があります。
 
 ```bash
-docker compose -f compose.yml -f examples/tuner-dvb.yml up -d
+docker compose up -d
 docker compose logs app | grep 'Sign in as'
 ```
 
@@ -41,8 +42,31 @@ docker compose logs app | grep 'Sign in as'
 設定画面でパスワードを変え、チャンネルをスキャンすれば使えます。
 
 USB のチューナーは `examples/tuner-usb.yml` と `driver/examples/driver-usb.json` を使います。
-GPU は `examples/gpu-intel.yml` か `examples/gpu-nvidia.yml` を `-f` で重ねます。
+GPU は `examples/gpu-intel.yml` か `examples/gpu-nvidia.yml` を `COMPOSE_FILE` に足します。
 `.env` に無い Carina の設定は、`compose.override.yml` の `app` の `environment` に書きます(一覧は Carina の README)。
+
+## 録画用のディスクを足す
+
+ディスクをまとめて置くディレクトリを 1 つ決め、そのすぐ下に 1 台ずつマウントします。
+再起動のあともマウントされるように `/etc/fstab` にも書きます。
+
+```bash
+sudo mkdir -p /srv/disks/hdd1
+sudo mount /dev/sdb1 /srv/disks/hdd1
+```
+
+`.env` の `COMPOSE_FILE` に `examples/disks.yml` を足し、`CARINA_DISKS_DIR=/srv/disks` と書いて、録画していないときに起動し直します。
+
+```bash
+docker compose up -d
+```
+
+画面の「設定 > 保存先」にディスクが出るので、「録画に使う」を入れます。
+新しい録画をどのディスクに録るかと、録画の移動も同じ画面で行います。
+2 台目からは、マウントすれば画面に出ます。
+
+使えるのは、この機械につないだディスクです。
+ネットワーク越しのディスクと、FUSE でマウントしたディスク(NTFS-3G など)には対応していません。
 
 ## 更新
 
@@ -62,6 +86,9 @@ docker compose stop app
 docker compose up -d
 ```
 
+0.22.0 までのように `-f` で `examples/` のファイルを重ねていたときは、先に `.env` の `COMPOSE_FILE` に書いておきます(例は `.env.example`)。
+書かずに更新すると、チューナーや GPU がコンテナに渡りません。
+
 ## 困ったとき
 
 ログは画面の「設定 > ログ」で読めます。
@@ -78,6 +105,7 @@ helm install carina oci://ghcr.io/newworldorg/charts/pyxis --version 0.22.0 -n t
 ```
 
 値は `charts/pyxis/values.yaml` にあります。
+録画用のディスクを足すときは、ディスクをまとめてマウントしたノードのディレクトリを `persistence.disks.hostPath` に書きます。
 driver は特権で動くので、名前空間の Pod Security は `privileged` にします。
 
 ## 版の組み合わせ

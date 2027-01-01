@@ -1,0 +1,21 @@
+# 録画用のディスクを、まとめて置いたホスト側のディレクトリ (.env の CARINA_DISKS_DIR) ごと driver と app に渡す。
+# そのすぐ下にマウントしたディスクが、画面の「設定 > 保存先」に出る。
+# rslave は、起動したあとにホストでマウントしたディスクをコンテナにも見せる指定。Docker Desktop では効かないので、ディスクを足したらコンテナを作り直す
+services:
+  driver:
+    volumes:
+      - type: bind
+        source: ${CARINA_DISKS_DIR:?}
+        target: /srv/disks
+        bind:
+          propagation: rslave
+          create_host_path: false
+  app:
+    volumes:
+      - type: bind
+        source: ${CARINA_DISKS_DIR:?}
+        target: /srv/disks
+        read_only: true
+        bind:
+          propagation: rslave
+          create_host_path: false

@@ -189,6 +189,9 @@ persistence:
       path: ""
       # hostPath のときの type。Directory ならディレクトリが無いと Pod が起動しない
       type: Directory
+  disks:
+    # 録画用のディスクをまとめてマウントしたノードのディレクトリ。driver と app の /srv/disks に渡し、すぐ下にマウントしたディスクが画面の「設定 > 保存先」に出る。空なら渡さない
+    hostPath: ""
   encodes:
     # エンコード済みのファイル。app が書き込む
     type: pvc

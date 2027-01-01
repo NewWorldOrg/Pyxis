@@ -30,11 +30,12 @@ jobs:
           CARINA_RECORDINGS_DIR=${RUNNER_TEMP}/pyxis/recordings
           CARINA_ENCODES_DIR=${RUNNER_TEMP}/pyxis/encodes
           CARINA_KEYS_DIR=${RUNNER_TEMP}/pyxis/keys
+          CARINA_DISKS_DIR=${RUNNER_TEMP}/pyxis/disks
           EOF
       - name: compose.yml on its own
         run: docker compose config -q
       - name: compose.yml with every device file laid over it
-        run: docker compose -f compose.yml -f examples/tuner-dvb.yml -f examples/tuner-usb.yml -f examples/gpu-intel.yml -f examples/gpu-nvidia.yml config -q
+        run: docker compose -f compose.yml -f examples/tuner-dvb.yml -f examples/tuner-usb.yml -f examples/gpu-intel.yml -f examples/gpu-nvidia.yml -f examples/disks.yml config -q
 
   compose-up:
     runs-on: ubuntu-latest
@@ -43,8 +44,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The .env of a host with a synthetic tuner and the proxy on a spare port
         run: |
-          mkdir -p "${RUNNER_TEMP}"/pyxis/{db,recordings,encodes,keys}
+          mkdir -p "${RUNNER_TEMP}"/pyxis/{db,recordings,encodes,keys,disks/hdd1,disks/hdd2}
+          sudo mount -t tmpfs -o size=1g hdd1 "${RUNNER_TEMP}/pyxis/disks/hdd1"
           cat > .env <<EOF
+          COMPOSE_FILE=compose.yml:examples/disks.yml
+          CARINA_DISKS_DIR=${RUNNER_TEMP}/pyxis/disks
           POSTGRES_PASSWORD=check
           CARINA_DB_DIR=${RUNNER_TEMP}/pyxis/db
           CARINA_RECORDINGS_DIR=${RUNNER_TEMP}/pyxis/recordings
@@ -80,6 +84,8 @@ jobs:
           done
           docker compose ps -a
           exit 1
+      - name: A disk mounted before the start and one mounted after it are both found, and recording can begin on the second
+        run: scripts/check-disks.sh "${RUNNER_TEMP}/pyxis/disks"
       - name: What each service said, when something did not come up
         if: failure()
         run: |

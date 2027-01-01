@@ -57,6 +57,8 @@ persistence:
     type: hostPath
     hostPath:
       path: /srv/pyxis/recordings
+  disks:
+    hostPath: /srv/pyxis/disks
   encodes:
     type: hostPath
     hostPath:

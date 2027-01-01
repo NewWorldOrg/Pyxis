@@ -224,6 +224,14 @@
       "required": ["recordings", "encodes", "thumbnails", "captions", "keys", "db", "state"],
       "properties": {
         "recordings": { "$ref": "#/$defs/storage" },
+        "disks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hostPath"],
+          "properties": {
+            "hostPath": { "type": "string", "pattern": "^(/.*)?$" }
+          }
+        },
         "encodes": { "$ref": "#/$defs/storage" },
         "thumbnails": { "$ref": "#/$defs/storageOrEmptyDir" },
         "captions": { "$ref": "#/$defs/storageOrEmptyDir" },

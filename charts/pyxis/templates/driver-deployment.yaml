@@ -48,6 +48,11 @@ spec:
               mountPath: /run/carina
             - name: recordings
               mountPath: /srv/recordings
+            {{- if .Values.persistence.disks.hostPath }}
+            - name: disks
+              mountPath: /srv/disks
+              mountPropagation: HostToContainer
+            {{- end }}
             - name: state
               mountPath: /var/lib/puppis
             {{- if $driver.pcscd.enabled }}
@@ -79,6 +84,12 @@ spec:
             type: DirectoryOrCreate
         - name: recordings
           {{- include "pyxis.volumeSource" (dict "root" . "name" "recordings") | trim | nindent 10 }}
+        {{- if .Values.persistence.disks.hostPath }}
+        - name: disks
+          hostPath:
+            path: {{ .Values.persistence.disks.hostPath }}
+            type: Directory
+        {{- end }}
         - name: state
           {{- include "pyxis.volumeSource" (dict "root" . "name" "state") | trim | nindent 10 }}
         {{- if $driver.pcscd.enabled }}

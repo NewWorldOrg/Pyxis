@@ -3,6 +3,7 @@
 # Pod のテンプレートにチャートのバージョン (helm.sh/chart) を入れない。ConfigMap の checksum は driver の Pod にだけ付ける。
 # リリース名 carina でレンダリングすると Service が carina-app・carina-db・carina-vela になる。
 # driver の PUPPIS_DRIVER_STATE は state のボリュームのマウント先と同じパスを指す。
+# 録画用のディスクのディレクトリは、書いたときだけ driver と app の両方にマウントする。
 # Pod が参照する PVC は、ci/default-values.yaml でも driver だけの ci/driver-only-values.yaml でも、すべてチャートが作る
 set -euo pipefail
 
@@ -85,6 +86,22 @@ for output in "$rendered" "$driver_only"; do
         status=1
     fi
 done
+
+# 録画用のディスクは、persistence.disks.hostPath を書いたときだけ、driver と app の両方の /srv/disks に渡す。あとからマウントしたディスクも見えるように HostToContainer にする
+with_disks=$(helm template carina charts/pyxis -f charts/pyxis/ci/default-values.yaml --set persistence.disks.hostPath=/srv/pyxis/disks)
+disk_mounts=$(printf '%s\n' "$with_disks" | awk '
+    /^---/ { name = "" }
+    /^  name: / && name == "" { name = $2 }
+    /^ *mountPath: \/srv\/disks$/ { getline; if ($1 == "mountPropagation:" && $2 == "HostToContainer") print name }
+' | sort | tr '\n' ' ')
+if [ "$disk_mounts" != 'carina-app carina-driver ' ]; then
+    echo "/srv/disks を HostToContainer でマウントするのは app と driver のはずが: ${disk_mounts:-(無し)}" >&2
+    status=1
+fi
+if printf '%s\n' "$rendered" | grep -q '/srv/disks'; then
+    echo 'persistence.disks.hostPath が空なのに /srv/disks をマウントしている' >&2
+    status=1
+fi
 
 [ "$status" = 0 ] && echo 'レンダリング結果は条件をすべて満たしている'
 exit "$status"

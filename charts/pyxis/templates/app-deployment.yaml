@@ -128,6 +128,12 @@ spec:
             - name: recordings
               mountPath: /srv/recordings
               readOnly: true
+            {{- if .Values.persistence.disks.hostPath }}
+            - name: disks
+              mountPath: /srv/disks
+              mountPropagation: HostToContainer
+              readOnly: true
+            {{- end }}
             - name: encodes
               mountPath: /srv/encodes
             - name: thumbnails
@@ -172,6 +178,12 @@ spec:
             type: DirectoryOrCreate
         - name: recordings
           {{- include "pyxis.volumeSource" (dict "root" . "name" "recordings") | trim | nindent 10 }}
+        {{- if .Values.persistence.disks.hostPath }}
+        - name: disks
+          hostPath:
+            path: {{ .Values.persistence.disks.hostPath }}
+            type: Directory
+        {{- end }}
         - name: encodes
           {{- include "pyxis.volumeSource" (dict "root" . "name" "encodes") | trim | nindent 10 }}
         - name: thumbnails
