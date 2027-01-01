@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # examples/disks.yml を重ねて起動した compose に対して、録画用のディスクが見つかることを確かめる。
 # 引数は CARINA_DISKS_DIR のディレクトリで、hdd1 はマウント済み、hdd2 は空のディレクトリのまま渡す。
-# 起動したあとに hdd2 をマウントし、2 台とも API の一覧に出て、hdd2 を「録画に使う」にすると app からも見えることを見る
+# 起動したあとに hdd2 をマウントし、2 台とも API の一覧に出て、hdd2 を「録画に使う」にすると app からも見え、app が録画のフォルダに書き込めないことを見る
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -50,4 +50,15 @@ wait_for hdd1 'notInUse -'
 wait_for hdd2 'notInUse -'
 call -o /dev/null -d '{"folder":"hdd2"}' "$base/api/storage/disks"
 wait_for hdd2 'inUse -'
-echo '起動の前と後にマウントしたディスクがどちらも見つかり、後の 1 台を録画に使える'
+
+# 下にマウントしたディスクには read_only が効かないので、録画のフォルダを守るのは所有者と権限だけになる
+app_uid=$(docker compose exec -T app awk '/^Uid:/ { print $2 }' /proc/1/status)
+if [ "$app_uid" != 10001 ]; then
+    echo "app は uid 10001 で動くはずが: ${app_uid}" >&2
+    exit 1
+fi
+if docker compose exec -T -u 10001:10001 app touch /srv/disks/hdd2/carina/written-by-app 2>/dev/null; then
+    echo 'app がディスクの録画のフォルダに書き込めた' >&2
+    exit 1
+fi
+echo '起動の前と後にマウントしたディスクがどちらも見つかり、後の 1 台を録画に使え、app はそこに書き込めない'
